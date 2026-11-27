@@ -1059,6 +1059,12 @@ def route(con, method, parts, body, user):
         elif delta < 0 and s["id"] in pool:
             idxs = [i for i, p in enumerate(pool) if p == s["id"]]
             pool.pop(RNG.choice(idxs))
+            if s["id"] not in pool:   # letzter Eintrag weg -> Pause wie nach einer guten Bewertung (sonst nie mehr im Rad)
+                until = pause_until(body.get("day"), subject_pause_days(con, subj))
+                con.execute("INSERT OR REPLACE INTO subject_pause VALUES (?,?,?)", (subj, s["id"], until))
+                con.execute("INSERT INTO history (class_id, subject_id, ts, type, student_id, name, note, rated_by)"
+                            " VALUES (?,?,?,'minus',?,?,?,?)", (cid, subj, int(time.time()), s["id"], s["name"],
+                                                               datetime.fromtimestamp(until, LOCAL_TZ).date().isoformat(), user["username"]))
         write_pool(con, subj, pool)
         return class_obj(con, cid, subj)
 

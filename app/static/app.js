@@ -287,9 +287,11 @@ function renderWheelTab() {
   };
   document.querySelectorAll(".pool button[data-id]").forEach(b => b.onclick = async () => {
     const d = +b.dataset.d; d > 0 ? Sound.pop() : Sound.click();
-    const c2 = await api("POST", subjUrl("/pool"), { studentId: b.dataset.id, delta: d });
+    const c2 = await api("POST", subjUrl("/pool"), { studentId: b.dataset.id, delta: d, day: today() });
     if (d > 0) flashStudents([b.dataset.id]);
     setCurrent(c2);
+    const p = d < 0 && c2.pauses[b.dataset.id], s = c2.students.find(x => x.id === b.dataset.id);
+    if (p && !c.pauses[b.dataset.id]) toast(`${s.name}: letzter Eintrag entfernt – Pause bis ${fmtDay(p)}, dann wieder 1× im Rad`);
   });
   $("#pauseDays").onclick = async () => {
     const v = prompt(`Wie viele Tage setzt jemand in ${currentSubject().name} aus, wenn der letzte Eintrag aus dem Rad fliegt?\n`
@@ -1542,6 +1544,9 @@ function renderHistoryTab() {
     : h.type === "nikolaus"
     ? `<tr><td class="nowrap">${fmt(h.ts)}${team && h.by ? `<div class="muted small">${esc(h.by)}</div>` : ""}</td>
         <td colspan="4">🎁 Der Nikolaus war da: +1 Joker für alle, Befreiung nur noch ${esc(h.note || "13")} Tage</td></tr>`
+    : h.type === "minus"
+    ? `<tr><td class="nowrap">${fmt(h.ts)}${team && h.by ? `<div class="muted small">${esc(h.by)}</div>` : ""}</td>
+        <td><a href="#" class="stud" data-stud="${h.studentId}">${esc(h.name)}</a></td><td colspan="3" class="muted">⏸ letzter Eintrag mit „−“ entfernt – Pause bis ${absDay(h.note)}</td></tr>`
     : h.type === "next"
     ? `<tr><td class="nowrap">${fmt(h.ts)}${team && h.by ? `<div class="muted small">${esc(h.by)}</div>` : ""}</td>
         <td><a href="#" class="stud" data-stud="${h.studentId}">${esc(h.name)}</a></td><td colspan="3" class="muted">${h.note

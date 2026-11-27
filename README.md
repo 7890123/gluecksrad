@@ -59,6 +59,7 @@ Update: `podman build --format docker -t gluecksrad .` und `systemctl --user res
   - **≥ 70 %** → der gezogene Eintrag fliegt raus (ein Eintrag weniger). War es der letzte, pausiert die/der Schüler/in
     **20 Tage** in diesem Fach (⏸ in der Namensliste) und kommt danach (ab **5 Uhr früh**) automatisch wieder **einmal** ins Rad.
     „+“ oder „Zurücksetzen“ beenden die Pause sofort.
+    Entfernt „−“ den letzten Eintrag, beginnt dieselbe Pause (steht im Verlauf) – so fällt niemand ohne Datum aus dem Rad.
     Die **Dauer** lässt sich pro Klasse und Fach ändern (1–365 Tage): im Hinweis unter dem Rad auf „20 Tage Pause“ klicken.
     Sie gilt für alle Lehrkräfte der Klasse und ab der nächsten Pause; laufende Pausen behalten ihr Datum.
 - **🎁 Nikolaus-Überraschung** (ab 10. Dezember 2026, einmalig pro Klasse und Fach): Beim ersten Drehen kommt der
