@@ -100,7 +100,7 @@ Update: `podman build --format docker -t gluecksrad .` und `systemctl --user res
   **🎲 zufällig** (die zuletzt gestellte Frage kommt nicht gleich wieder).
   **⬜ ITAC A Mode** (Knopf im Fragenfeld, pro Browser gemerkt): breiter Dialog mit großer weißer Fläche unter der
   Frage – frei für Zeichnungen an der Tafel; die Bewertung liegt darunter.
-  Jede Frage kommt **höchstens einmal pro Tag** dran (im Tab „Fragen“ mit „heute ✓“ markiert).
+  Jede Frage kommt **höchstens einmal pro Tag und Fach** dran – auch im Zufallsmodus und über alle Geräte/Lehrkräfte hinweg: Sobald eine Frage im Dialog aufgedeckt wird, gilt sie für heute als gestellt, auch wenn danach übersprungen, ein Joker gesetzt oder „andere Frage“ gewählt wird (im Tab „Fragen“ mit „heute ✓“ markiert).
   **📋 Alle kopieren** kopiert alle Fragen des Fachs (Pool, dann Archiv) im Eingabeformat – eine Zeile pro Frage.
   YAML-Einzeiler in Fragen (z. B. `services: { plex: { image: …, volumes: [ … ] } }`) werden als eingerückter
   YAML-Block angezeigt; gespeichert und kopiert wird der Originaltext.

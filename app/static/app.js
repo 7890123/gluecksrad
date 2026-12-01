@@ -1130,7 +1130,7 @@ function openRating(s, pos) {
   const av = $("#winAvatar"); av.textContent = initials(s.name); av.style.background = `linear-gradient(135deg, ${colorFor(s.id, 62)}, ${colorFor(s.id, 42)})`;
   const live = state.current.students.find(x => x.id === s.id) || s, jb = $("#jokerBtn");
   jb.hidden = !live.jokers; jb.textContent = `🃏 Joker (${live.jokers})`;
-  state.qSkip = 0; state.qRand = null; startQuestionDelay(); renderQuestionBox();
+  state.qSkip = 0; state.qRand = null; state.qPinned = null; startQuestionDelay(); renderQuestionBox();
   setScore(60); if (!dlg.open) dlg.showModal();
   $("#saveBtn").focus({ preventScroll: true }); dlg.scrollTop = 0;   // Name und Frage oben sichtbar lassen (ITAC A: Dialog ist hoch)
 }
@@ -1210,6 +1210,8 @@ function randomOrder(qs, last) {
   return order;
 }
 function currentQuestion(turbo = isTurbo()) {
+  // im Dialog aufgedeckte Frage bleibt fest, auch wenn sie jetzt als „heute gestellt“ markiert ist
+  if (dlg.open && state.qPinned && turbo === isTurbo() && activeQuestions(turbo).includes(state.qPinned)) return state.qPinned;
   const qs = askable(turbo); if (!qs.length) return null;
   const last = turbo ? state.current.turboLast : state.current.normalLast, skip = turbo === isTurbo() ? state.qSkip || 0 : 0;
   if (state.current.qRandom) return turbo === isTurbo() ? randomOrder(qs, last)[skip % qs.length] : null;
@@ -1225,11 +1227,12 @@ function renderQuestionBox() {
   if (box.hidden) return;
   const wait = q ? Math.ceil((state.qRevealAt - Date.now()) / 1000) : 0;
   box.classList.toggle("waiting", wait > 0);
-  $("#qWait").hidden = wait <= 0; $("#qText").hidden = wait > 0; $("#qNext").hidden = wait > 0 || qs.length < 2;
+  const others = qs.filter(x => x !== q);   // weitere, heute noch nicht gestellte Fragen
+  $("#qWait").hidden = wait <= 0; $("#qText").hidden = wait > 0; $("#qNext").hidden = wait > 0 || !others.length;
   if (wait > 0) $("#qWaitN").textContent = wait;
   $("#qText").innerHTML = q ? fmtQuestion(q.text)
     : activeQuestions(turbo).length ? "Alle Fragen wurden heute schon gestellt." : "Noch keine Fragen – im Tab „Fragen“ anlegen.";
-  $("#qMeta").textContent = (turbo ? "⚡ " : "❓ ") + (q ? `${state.current.qRandom ? "Zufallsfrage" : `Frage ${qs.indexOf(q) + 1} von ${qs.length} (heute offen)`} · ${"✓".repeat(q.correct)}${"○".repeat(Q_DONE - q.correct)}` : "Turbo");
+  $("#qMeta").textContent = (turbo ? "⚡ " : "❓ ") + (q ? `${state.current.qRandom ? "Zufallsfrage" : "Frage der Reihe nach"} · heute noch ${others.length} weitere offen · ${"✓".repeat(q.correct)}${"○".repeat(Q_DONE - q.correct)}` : "Turbo");
 }
 // Frage erst Q_DELAY Sekunden nach dem Ziehen zeigen (Countdown, vorzeitig per Klick)
 function startQuestionDelay() {
@@ -1240,10 +1243,28 @@ function startQuestionDelay() {
     else renderQuestionBox();
   }, 250);
 }
-function revealQuestion() { clearInterval(state.qTimer); state.qRevealAt = 0; renderQuestionBox(); setScore(range.value); if (!$("#qBox").hidden) safe(() => Sound.pop()); }
+function revealQuestion() { clearInterval(state.qTimer); state.qRevealAt = 0; pinQuestion(); renderQuestionBox(); setScore(range.value); if (!$("#qBox").hidden) safe(() => Sound.pop()); }
+// Aufgedeckte Frage gilt als heute gestellt – auch wenn danach übersprungen, ein Joker gesetzt oder „andere Frage“ gewählt wird.
+// So kommt eine Frage pro Tag und Fach höchstens einmal, egal ob der Reihe nach oder zufällig und auf welchem Gerät.
+async function pinQuestion(tries = 0) {
+  state.qPinned = null;
+  const q = currentQuestion(); if (!q || !dlg.open) return;
+  state.qPinned = q; q.askedDay = today();
+  const c = state.current, url = `/classes/${c.id}/subjects/${c.subject}/questions/${q.id}/asked`;
+  try {
+    const r = await api("POST", url, { day: today() });
+    if (r.already && state.qPinned === q && tries < 20) {   // auf einem anderen Gerät heute schon gestellt -> nächste
+      toast("Diese Frage wurde heute schon gestellt – nächste Frage"); state.qRand = null;
+      await pinQuestion(tries + 1); renderQuestionBox(); setScore(range.value);
+    }
+  } catch (e) {}
+}
 $("#qShow").onclick = revealQuestion;
 $("#qItac").onclick = () => { store.set("itac", isItac() ? "0" : "1"); renderQuestionBox(); Sound.click(); };
-$("#qNext").onclick = () => { state.qSkip = (state.qSkip || 0) + 1; renderQuestionBox(); setScore(range.value); Sound.click(); };
+$("#qNext").onclick = async () => {
+  // die bisherige Frage bleibt für heute verbraucht, die nächste wird genauso markiert
+  state.qRand = null; Sound.click(); await pinQuestion(); renderQuestionBox(); setScore(range.value);
+};
 function applyTurbo() {
   const on = isTurbo();
   document.documentElement.classList.toggle("turbo", on);

@@ -958,6 +958,18 @@ def route(con, method, parts, body, user):
         con.execute("UPDATE subjects SET q_random=? WHERE id=?", (1 if body.get("random") else 0, need_subject()))
         return class_obj(con, cid, subj)
 
+    # Frage wurde im Dialog aufgedeckt -> für heute verbraucht (gilt für alle Geräte/Lehrkräfte des Fachs).
+    # Antwort "already": jemand anderes hat sie heute schon gestellt -> Client nimmt eine andere.
+    if len(rest) == 4 and rest[:2] == ["subject", "questions"] and rest[3] == "asked" and method == "POST":
+        day = valid_day(body.get("day"))
+        cur = con.execute("""UPDATE questions SET asked_day=? WHERE id=? AND subject_id=? AND done_at IS NULL
+                             AND (asked_day IS NULL OR asked_day<>?)""", (day, rest[2], need_subject(), day))
+        if cur.rowcount:
+            return {"ok": True, "already": False}
+        if not con.execute("SELECT 1 FROM questions WHERE id=? AND subject_id=?", (rest[2], subj)).fetchone():
+            raise ApiError(404, "Frage nicht gefunden")
+        return {"ok": True, "already": True}
+
     if len(rest) == 3 and rest[:2] == ["subject", "questions"] and method in ("PUT", "DELETE"):
         q = con.execute("SELECT * FROM questions WHERE id=? AND subject_id=?", (rest[2], need_subject())).fetchone()
         if not q:
