@@ -293,7 +293,7 @@ function renderWheelTab() {
     const p = d < 0 && c2.pauses[b.dataset.id], s = c2.students.find(x => x.id === b.dataset.id);
     if (p && !c.pauses[b.dataset.id]) toast(`${s.name}: letzter Eintrag entfernt – Pause bis ${fmtDay(p)}, dann wieder 1× im Rad`);
   });
-  $("#pauseDays").onclick = async () => {
+  if ($("#pauseDays")) $("#pauseDays").onclick = async () => {   // nur im normalen Modus im Hinweis (im Turbo fehlt er)
     const v = prompt(`Wie viele Tage setzt jemand in ${currentSubject().name} aus, wenn der letzte Eintrag aus dem Rad fliegt?\n`
       + "Gilt für diese Klasse und dieses Fach, für alle Lehrkräfte – ab der nächsten Pause (laufende Pausen bleiben).", c.pauseDays);
     if (v === null) return;
